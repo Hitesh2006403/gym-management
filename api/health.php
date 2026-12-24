@@ -24,5 +24,13 @@ try {
         'uri_set'       => (getenv('GYM_DB_URI') ?: getenv('DATABASE_URL') ?: '') !== '',
     ], 'Database connection healthy.');
 } catch (Throwable $e) {
-    json_error('Database connection failed: ' . $e->getMessage(), 500);
+    $uri = getenv('GYM_DB_URI') ?: getenv('DATABASE_URL') ?: '';
+    $parts = $uri !== '' ? parse_url($uri) : [];
+    json_error('Database connection failed: ' . $e->getMessage(), 500, [
+        'uri_set'       => $uri !== '',
+        'host'          => $parts['host'] ?? (getenv('GYM_DB_HOST') ?: '127.0.0.1'),
+        'port'          => (string) ($parts['port'] ?? (getenv('GYM_DB_PORT') ?: '3306')),
+        'ssl_ca_set'    => (getenv('GYM_DB_SSL_CA') ?: '') !== '',
+        'ssl_ca_exists' => (getenv('GYM_DB_SSL_CA') ?: '') !== '' && file_exists((string) getenv('GYM_DB_SSL_CA')),
+    ]);
 }

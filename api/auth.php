@@ -19,18 +19,22 @@ if ($method === 'POST' && $action === 'login') {
         json_error('Email/username and password are required.', 422);
     }
 
-    $pdo = get_db();
-    $stmt = $pdo->prepare(
-        'SELECT u.user_id, u.username, u.email, u.password_hash, u.role, u.member_id, u.trainer_id, u.is_active,
-                COALESCE(m.full_name, t.full_name, u.username) AS display_name
-         FROM users u
-         LEFT JOIN members m ON m.member_id = u.member_id
-         LEFT JOIN trainers t ON t.trainer_id = u.trainer_id
-         WHERE u.username = ? OR u.email = ?
-         LIMIT 1'
-    );
-    $stmt->execute([$identity, $identity]);
-    $user = $stmt->fetch();
+    try {
+        $pdo = get_db();
+        $stmt = $pdo->prepare(
+            'SELECT u.user_id, u.username, u.email, u.password_hash, u.role, u.member_id, u.trainer_id, u.is_active,
+                    COALESCE(m.full_name, t.full_name, u.username) AS display_name
+             FROM users u
+             LEFT JOIN members m ON m.member_id = u.member_id
+             LEFT JOIN trainers t ON t.trainer_id = u.trainer_id
+             WHERE u.username = ? OR u.email = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$identity, $identity]);
+        $user = $stmt->fetch();
+    } catch (Throwable $e) {
+        json_error('Database error: ' . $e->getMessage(), 500);
+    }
 
     if (!$user || !password_verify($password, $user['password_hash'])) {
         json_error('Invalid username/email or password.', 401);

@@ -1,12 +1,7 @@
 -- ============================================================================
 -- Gym Management and Fitness Services Portal
--- Database: gym_management_db
--- Compatible with MySQL 8.0+ / MariaDB 10.4+ (XAMPP)
+-- Database: defaultdb (Aiven MySQL)
 -- ============================================================================
-
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
 
 -- Drop tables in reverse dependency order for clean re-import
 SET FOREIGN_KEY_CHECKS = 0;

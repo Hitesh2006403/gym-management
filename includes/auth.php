@@ -76,14 +76,49 @@ function base_url(string $path = ''): string
 }
 
 /**
- * Guard for HTML pages: redirects to login or role home if unauthorized.
+ * Automatically sign in as the first active user for a given role.
+ */
+function auto_login_role(string $role): array
+{
+    $pdo = get_db();
+    $stmt = $pdo->prepare(
+        'SELECT u.user_id, u.username, u.email, u.role, u.member_id, u.trainer_id, u.is_active,
+                COALESCE(m.full_name, t.full_name, u.username) AS display_name
+         FROM users u
+         LEFT JOIN members m ON m.member_id = u.member_id
+         LEFT JOIN trainers t ON t.trainer_id = u.trainer_id
+         WHERE u.role = ? AND u.is_active = 1
+         ORDER BY u.user_id ASC
+         LIMIT 1'
+    );
+    $stmt->execute([$role]);
+    $user = $stmt->fetch();
+
+    if (!$user) {
+        throw new RuntimeException("No active {$role} account found in database.");
+    }
+
+    $_SESSION['user'] = [
+        'user_id'      => (int) $user['user_id'],
+        'username'     => $user['username'],
+        'email'        => $user['email'],
+        'role'         => $user['role'],
+        'member_id'    => $user['member_id'] !== null ? (int) $user['member_id'] : null,
+        'trainer_id'   => $user['trainer_id'] !== null ? (int) $user['trainer_id'] : null,
+        'display_name' => $user['display_name'],
+    ];
+
+    return $_SESSION['user'];
+}
+
+/**
+ * Guard for HTML pages: auto-authenticates into the requested role if not signed in.
  */
 function require_page_role(array|string $allowedRoles): array
 {
     $allowed = (array) $allowedRoles;
     if (!is_logged_in()) {
-        header('Location: ' . base_url('index.php'));
-        exit;
+        return auto_login_role($allowed[0]);
     }
     $user = current_user();
     if (!in_array($user['role'], $allowed, true)) {

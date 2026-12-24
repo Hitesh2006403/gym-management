@@ -71,7 +71,12 @@ function render_header(string $pageTitle, string $activeNav, array $user): void
                     <div class="user-role"><?= e(ucfirst($role)) ?></div>
                 </div>
             </div>
-            <a href="<?= e(base_url('logout.php')) ?>" class="btn btn-outline btn-sm btn-block">Sign Out</a>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Switch Portal</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+                <a href="<?= e(base_url('switch_role.php?role=admin')) ?>" class="btn btn-outline btn-sm" style="padding:5px 4px;font-size:11px;<?= $role === 'admin' ? 'background:#2563eb;border-color:#2563eb;color:#fff;' : '' ?>">Admin</a>
+                <a href="<?= e(base_url('switch_role.php?role=trainer')) ?>" class="btn btn-outline btn-sm" style="padding:5px 4px;font-size:11px;<?= $role === 'trainer' ? 'background:#2563eb;border-color:#2563eb;color:#fff;' : '' ?>">Trainer</a>
+                <a href="<?= e(base_url('switch_role.php?role=member')) ?>" class="btn btn-outline btn-sm" style="padding:5px 4px;font-size:11px;<?= $role === 'member' ? 'background:#2563eb;border-color:#2563eb;color:#fff;' : '' ?>">Member</a>
+            </div>
         </div>
     </aside>
 

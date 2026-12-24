@@ -49,16 +49,16 @@ $base = base_url('');
         </form>
 
         <div class="demo-box">
-            <div class="demo-title">Demo Test Accounts (Click to Fill)</div>
+            <div class="demo-title">One-Click Guest Sign In</div>
             <div class="demo-pills">
-                <button type="button" class="demo-pill" data-user="admin@gym.local" data-pass="admin123">
-                    <strong>Admin</strong><span>admin@gym.local</span>
+                <button type="button" class="demo-pill guest-btn" data-role="admin">
+                    <strong>Admin Guest</strong><span>Full Portal</span>
                 </button>
-                <button type="button" class="demo-pill" data-user="vikram@gym.local" data-pass="trainer123">
-                    <strong>Trainer</strong><span>vikram@gym.local</span>
+                <button type="button" class="demo-pill guest-btn" data-role="trainer">
+                    <strong>Trainer Guest</strong><span>Workouts</span>
                 </button>
-                <button type="button" class="demo-pill" data-user="aarav@gym.local" data-pass="member123">
-                    <strong>Member</strong><span>aarav@gym.local</span>
+                <button type="button" class="demo-pill guest-btn" data-role="member">
+                    <strong>Member Guest</strong><span>My Portal</span>
                 </button>
             </div>
         </div>
@@ -69,10 +69,29 @@ $base = base_url('');
 <script src="<?= e(base_url('assets/js/app.js')) ?>"></script>
 <script>
 $(function () {
-    $('.demo-pill').on('click', function () {
-        $('#identity').val($(this).data('user'));
-        $('#password').val($(this).data('pass'));
-        $('#loginError').addClass('hidden').text('');
+    $('.guest-btn').on('click', function () {
+        const $btn = $(this);
+        const role = $btn.data('role');
+        const $err = $('#loginError');
+
+        $err.addClass('hidden').text('');
+        $('.guest-btn').prop('disabled', true);
+        $btn.find('span').text('Signing in...');
+
+        apiPost('api/auth.php', { action: 'guest_login', role: role })
+            .done(function (res) {
+                if (res.success && res.data && res.data.redirect) {
+                    window.location.href = res.data.redirect;
+                }
+            })
+            .fail(function (xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Guest login failed. Check database connection.';
+                $err.removeClass('hidden').text(msg);
+                $('.guest-btn').prop('disabled', false);
+                $('[data-role="admin"] span').text('Full Portal');
+                $('[data-role="trainer"] span').text('Workouts');
+                $('[data-role="member"] span').text('My Portal');
+            });
     });
 
     $('#loginForm').on('submit', function (e) {

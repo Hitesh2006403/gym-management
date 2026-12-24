@@ -10,6 +10,21 @@
 
 declare(strict_types=1);
 
+function env_val(string $key, string $default = ''): string
+{
+    $v = getenv($key);
+    if ($v !== false && $v !== '') {
+        return (string) $v;
+    }
+    if (!empty($_ENV[$key])) {
+        return (string) $_ENV[$key];
+    }
+    if (!empty($_SERVER[$key])) {
+        return (string) $_SERVER[$key];
+    }
+    return $default;
+}
+
 function get_db(): PDO
 {
     static $pdo = null;
@@ -23,7 +38,7 @@ function get_db(): PDO
         PDO::ATTR_EMULATE_PREPARES   => false,
     ];
 
-    $uri = getenv('GYM_DB_URI') ?: getenv('DATABASE_URL') ?: '';
+    $uri = env_val('GYM_DB_URI') ?: env_val('DATABASE_URL');
     if ($uri !== '') {
         $parts  = parse_url($uri);
         $host   = $parts['host'] ?? '127.0.0.1';
@@ -33,13 +48,12 @@ function get_db(): PDO
         $pass   = urldecode($parts['pass'] ?? '');
         $dsn    = "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4";
     } else {
-        $host   = getenv('GYM_DB_HOST') ?: '127.0.0.1';
-        $port   = getenv('GYM_DB_PORT') ?: '3306';
-        $dbname = getenv('GYM_DB_NAME') ?: 'gym_management_db';
-        $user   = getenv('GYM_DB_USER') ?: 'root';
-        $pass   = getenv('GYM_DB_PASS');
-        $pass   = ($pass === false) ? '' : $pass;
-        $socket = getenv('GYM_DB_SOCKET') ?: '';
+        $host   = env_val('GYM_DB_HOST', '127.0.0.1');
+        $port   = env_val('GYM_DB_PORT', '3306');
+        $dbname = env_val('GYM_DB_NAME', 'gym_management_db');
+        $user   = env_val('GYM_DB_USER', 'root');
+        $pass   = env_val('GYM_DB_PASS', '');
+        $socket = env_val('GYM_DB_SOCKET', '');
 
         if ($socket !== '') {
             $dsn = "mysql:unix_socket={$socket};dbname={$dbname};charset=utf8mb4";
@@ -49,7 +63,7 @@ function get_db(): PDO
     }
 
     // SSL/TLS support for managed MySQL (e.g., Aiven.io ca.pem)
-    $sslCa = getenv('GYM_DB_SSL_CA') ?: '';
+    $sslCa = env_val('GYM_DB_SSL_CA');
     if ($sslCa !== '' && file_exists($sslCa)) {
         $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
         $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
